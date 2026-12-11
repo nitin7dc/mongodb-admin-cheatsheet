@@ -46,7 +46,9 @@ open index.html        # macOS. Use xdg-open on Linux, or start on Windows.
 ```
 
 - **Search:** everything is on one page, so your browser's find covers all of it.
-- **Dark mode:** follows your system setting.
+- **Navigation:** the sidebar lists every section and sub-section, and marks where you are as you scroll in browsers that support CSS scroll markers.
+- **Dark mode:** follows your system setting. The Theme control in the sidebar overrides it. With no JavaScript there is nowhere to store the choice, so it resets when you reload the page.
+- **Wide screens:** from 1600 pixels across, commands are laid out two abreast to cut down on scrolling.
 - **Print or save as PDF:** use your browser's print dialog. The print layout drops the navigation and colours the page for paper.
 - **Offline:** the fonts are in the repository, so it works on a machine with no internet access.
 
@@ -60,6 +62,7 @@ In the repository on GitHub, go to Settings, then Pages. Under "Build and deploy
 index.html            All the content
 assets/style.css      All the styling, including dark mode and print
 assets/fonts/         IBM Plex Sans, Sans Condensed and Mono (SIL Open Font License)
+tools/format.py       Optional helper for contributors: sets layout classes and syntax colours
 docs/preview.png      The screenshot in this README
 ```
 

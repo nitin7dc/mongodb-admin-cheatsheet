@@ -32,10 +32,10 @@ A short command sits beside its description:
 </div>
 ```
 
-A command longer than about 54 characters, or one that spans several lines, gets `wide` so the description sits underneath. Use `<pre>` for several lines:
+A command that spans several lines goes in a `<pre>`:
 
 ```html
-<div class="cmd wide danger">
+<div class="cmd danger">
   <dt><pre><code>db.adminCommand({
   setFeatureCompatibilityVersion: "8.0",
   confirm: true
@@ -47,10 +47,27 @@ A command longer than about 54 characters, or one that spans several lines, gets
 Other conventions:
 
 - **Shell commands** take `class="sh"` on the `<code>` element. The stylesheet adds the `$` prompt, so do not type one.
+- **Configuration file snippets** take `class="yaml"` on the `<code>` element.
 - **Version markers** go at the start of the description: `<span class="ver">8.0+</span>`.
 - **Comments inside code** are wrapped in `<span class="c">`.
 - **Escape** `<`, `>` and `&` inside code as `&lt;`, `&gt;` and `&amp;`.
 - **Example names** stay consistent: replica set `rs0`, hosts `db1.example.net` onwards, database `shop`, collection `orders`, users `opsAdmin` and `shopApp`.
+- **New sub-headings** need an `id` and a matching link in the sidebar list at the top of `index.html`.
+
+## Layout classes and syntax colours
+
+You do not need to write these by hand. After adding or editing rows, run:
+
+```sh
+python3 tools/format.py
+```
+
+It needs Python 3 and nothing else, and it is safe to run as often as you like. For every command row it:
+
+- adds `wide` when the command is too long to sit beside its description, and `full` when a line is too long for half the page on wide screens;
+- wraps strings, numbers and options in the `<span class="s">`, `<span class="n">` and `<span class="o">` elements that give the code its colours.
+
+The page does not depend on the script. A row you leave unformatted still displays, just without colours and possibly with an awkward line break.
 
 ## Writing descriptions
 
@@ -64,4 +81,4 @@ This sheet is for administering clusters: replication, sharding, security, monit
 
 ## Design changes
 
-Keep it to HTML and CSS: no JavaScript, no build tools, no external requests. If you change the layout or colours, check it in light mode, dark mode, at phone width and in the print preview.
+Keep it to HTML and CSS: no JavaScript, no build tools, no external requests. If you change the layout or colours, check it in light mode, dark mode, at phone width, on a screen wider than 1600 pixels, and in the print preview. Colours are defined once each at the top of `assets/style.css` as `light-dark(light, dark)` pairs.

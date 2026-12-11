@@ -12,21 +12,72 @@
 
   <nav class="toc" aria-label="Sections">
     <p class="toc-title">MongoDB cluster admin</p>
-    <ol>
-      <li><a href="#service">Start and stop</a></li>
+    <ol class="toc-list">
+      <li><a href="#service">Start and stop</a>
+        <ol>
+          <li><a href="#svc-service">Service</a></li>
+          <li><a href="#svc-logs">Logs and process</a></li>
+          <li><a href="#svc-kill">Stop a process by hand</a></li>
+          <li><a href="#svc-recover">Recover after an unclean shutdown</a></li>
+        </ol>
+      </li>
       <li><a href="#connect">Connect</a></li>
       <li><a href="#first-look">First look</a></li>
-      <li><a href="#replica-sets">Replica sets</a></li>
-      <li><a href="#sharding">Sharded clusters</a></li>
-      <li><a href="#users">Users and roles</a></li>
-      <li><a href="#monitoring">Monitoring</a></li>
+      <li><a href="#replica-sets">Replica sets</a>
+        <ol>
+          <li><a href="#rs-inspect">Inspect</a></li>
+          <li><a href="#rs-states">Member states</a></li>
+          <li><a href="#rs-create">Create and change membership</a></li>
+          <li><a href="#rs-failover">Failover and maintenance</a></li>
+          <li><a href="#rs-rolling">Rolling maintenance</a></li>
+          <li><a href="#rs-resync">Resync a stale member</a></li>
+          <li><a href="#rs-concerns">Durability and read routing</a></li>
+        </ol>
+      </li>
+      <li><a href="#sharding">Sharded clusters</a>
+        <ol>
+          <li><a href="#sh-inspect">Inspect</a></li>
+          <li><a href="#sh-setup">Add shards and shard collections</a></li>
+          <li><a href="#sh-balancer">Balancer and chunks</a></li>
+          <li><a href="#sh-zones">Zones</a></li>
+          <li><a href="#sh-remove">Remove a shard</a></li>
+        </ol>
+      </li>
+      <li><a href="#users">Users and roles</a>
+        <ol>
+          <li><a href="#roles">Built-in roles worth knowing</a></li>
+        </ol>
+      </li>
+      <li><a href="#monitoring">Monitoring</a>
+        <ol>
+          <li><a href="#mon-ops">Running operations</a></li>
+          <li><a href="#mon-server">Server health</a></li>
+          <li><a href="#mon-slow">Slow queries and logs</a></li>
+        </ol>
+      </li>
       <li><a href="#indexes">Indexes</a></li>
       <li><a href="#backup">Backup and restore</a></li>
-      <li><a href="#maintenance">Maintenance and upgrades</a></li>
+      <li><a href="#maintenance">Maintenance and upgrades</a>
+        <ol>
+          <li><a href="#mt-upgrade">Upgrade to a new major version</a></li>
+          <li><a href="#mt-storage">Storage</a></li>
+          <li><a href="#mt-params">Runtime settings</a></li>
+        </ol>
+      </li>
       <li><a href="#config">Configuration file</a></li>
       <li><a href="#troubleshooting">Troubleshooting</a></li>
     </ol>
-    <p class="toc-foot">Everything is on this one page, so your browser's find works across all of it. It also prints cleanly.</p>
+    <fieldset class="theme">
+      <legend>Theme</legend>
+      <div class="theme-options">
+        <input type="radio" name="theme" id="theme-auto" checked>
+        <label for="theme-auto">Auto</label>
+        <input type="radio" name="theme" id="theme-light">
+        <label for="theme-light">Light</label>
+        <input type="radio" name="theme" id="theme-dark">
+        <label for="theme-dark">Dark</label>
+      </div>
+    </fieldset>
   </nav>
 
   <main class="sheet">
@@ -100,24 +151,24 @@
       <h3 id="svc-logs">Logs and process</h3>
       <dl class="cmds">
         <div class="cmd">
-          <dt><code class="sh">tail -f /var/log/mongodb/mongod.log</code></dt>
+          <dt><code class="sh">tail <span class="o">-f</span> /var/log/mongodb/mongod.log</code></dt>
           <dd>Follow the log as it is written.</dd>
         </div>
         <div class="cmd wide">
-          <dt><pre><code class="sh">tail -n 200 /var/log/mongodb/mongod.log \
-    | jq -r '[.t["$date"], .s, .c, .msg] | @tsv'</code></pre></dt>
+          <dt><pre><code class="sh">tail <span class="o">-n</span> 200 /var/log/mongodb/mongod.log \
+    | jq <span class="o">-r</span> <span class="s">'[.t["$date"], .s, .c, .msg] | @tsv'</span></code></pre></dt>
           <dd>The last 200 log lines cut down to time, severity, component and message. Severity <code>E</code> is an error, <code>W</code> a warning and <code>F</code> fatal.</dd>
         </div>
-        <div class="cmd wide">
-          <dt><code class="sh">sudo journalctl -u mongod --since "10 minutes ago"</code></dt>
+        <div class="cmd">
+          <dt><code class="sh">sudo journalctl <span class="o">-u</span> mongod <span class="o">--since</span> <span class="s">"10 minutes ago"</span></code></dt>
           <dd>What systemd recorded. Look here when the service will not start and the log file says nothing.</dd>
         </div>
         <div class="cmd">
-          <dt><code class="sh">pgrep -a mongod</code></dt>
+          <dt><code class="sh">pgrep <span class="o">-a</span> mongod</code></dt>
           <dd>The process ID and full command line of every running <code>mongod</code>. <code>ps -ax | grep mongod</code> does the same job.</dd>
         </div>
         <div class="cmd">
-          <dt><code class="sh">ls -lh /var/lib/mongodb/mongod.lock</code></dt>
+          <dt><code class="sh">ls <span class="o">-lh</span> /var/lib/mongodb/mongod.lock</code></dt>
           <dd>Check that the last shutdown was clean. With <code>mongod</code> stopped, the file should be 0 bytes. If it is not, the process was killed or crashed.</dd>
         </div>
       </dl>
@@ -137,7 +188,7 @@
       <h3 id="svc-recover">Recover after an unclean shutdown</h3>
       <dl class="cmds">
         <div class="cmd wide change">
-          <dt><code class="sh">sudo -u mongodb mongod --port 40000 --dbpath /var/lib/mongodb</code></dt>
+          <dt><code class="sh">sudo <span class="o">-u</span> mongodb mongod <span class="o">--port</span> 40000 <span class="o">--dbpath</span> /var/lib/mongodb</code></dt>
           <dd>Start by hand on a spare port, so no application can connect while <code>mongod</code> replays its journal. Run it as the service user (<code>mongodb</code> on Debian and Ubuntu, <code>mongod</code> on RHEL), never as root, or the data files end up owned by root and the service refuses to start afterwards.</dd>
         </div>
       </dl>
@@ -154,30 +205,30 @@
     <section id="connect">
       <h2>Connect</h2>
       <dl class="cmds">
-        <div class="cmd wide">
-          <dt><pre><code class="sh">mongosh "mongodb://db1.example.net:27017,db2.example.net:27017,db3.example.net:27017/?replicaSet=rs0" \
-    --username opsAdmin --authenticationDatabase admin</code></pre></dt>
+        <div class="cmd wide full">
+          <dt><pre><code class="sh">mongosh <span class="s">"mongodb://db1.example.net:27017,db2.example.net:27017,db3.example.net:27017/?replicaSet=rs0"</span> \
+    <span class="o">--username</span> opsAdmin <span class="o">--authenticationDatabase</span> admin</code></pre></dt>
           <dd>Connect to a replica set. List several members so the shell can find the primary even when one host is down. Leaving out <code>--password</code> makes mongosh prompt for it, which keeps it out of your shell history.</dd>
         </div>
-        <div class="cmd wide">
-          <dt><code class="sh">mongosh "mongodb://mongos1.example.net:27017,mongos2.example.net:27017/" -u opsAdmin</code></dt>
+        <div class="cmd wide full">
+          <dt><pre><code class="sh">mongosh <span class="s">"mongodb://mongos1.example.net:27017,mongos2.example.net:27017/"</span> <span class="o">-u</span> opsAdmin</code></pre></dt>
           <dd>Connect to a sharded cluster through its routers.</dd>
         </div>
-        <div class="cmd wide">
-          <dt><code class="sh">mongosh "mongodb://db2.example.net:27017/?directConnection=true" -u opsAdmin</code></dt>
+        <div class="cmd wide full">
+          <dt><pre><code class="sh">mongosh <span class="s">"mongodb://db2.example.net:27017/?directConnection=true"</span> <span class="o">-u</span> opsAdmin</code></pre></dt>
           <dd>Talk to one specific member, whatever its state. Use this to inspect or maintain a secondary.</dd>
         </div>
         <div class="cmd wide">
-          <dt><code class="sh">mongosh "mongodb+srv://cluster.example.net/" -u opsAdmin</code></dt>
+          <dt><code class="sh">mongosh <span class="s">"mongodb+srv://cluster.example.net/"</span> <span class="o">-u</span> opsAdmin</code></dt>
           <dd>Connect using a DNS seed list. Hosts and options come from SRV and TXT records, and TLS is on by default.</dd>
         </div>
-        <div class="cmd wide">
-          <dt><pre><code class="sh">mongosh "mongodb://db1.example.net:27017/?replicaSet=rs0" --tls \
-    --tlsCAFile /etc/ssl/ca.pem --tlsCertificateKeyFile /etc/ssl/client.pem</code></pre></dt>
+        <div class="cmd wide full">
+          <dt><pre><code class="sh">mongosh <span class="s">"mongodb://db1.example.net:27017/?replicaSet=rs0"</span> <span class="o">--tls</span> \
+    <span class="o">--tlsCAFile</span> /etc/ssl/ca.pem <span class="o">--tlsCertificateKeyFile</span> /etc/ssl/client.pem</code></pre></dt>
           <dd>Connect over TLS with a client certificate.</dd>
         </div>
         <div class="cmd wide">
-          <dt><code class="sh">mongosh "$MONGODB_URI" --quiet --eval 'rs.status().ok'</code></dt>
+          <dt><code class="sh">mongosh <span class="s">"$MONGODB_URI"</span> <span class="o">--quiet</span> <span class="o">--eval</span> <span class="s">'rs.status().ok'</span></code></dt>
           <dd>Run one expression and exit. Handy in scripts and health checks.</dd>
         </div>
         <div class="cmd">
@@ -185,7 +236,7 @@
           <dd>What you are connected to: <code>isWritablePrimary</code>, <code>setName</code>, <code>hosts</code>. On a router it returns <code>msg: "isdbgrid"</code>.</dd>
         </div>
         <div class="cmd wide">
-          <dt><code>db.runCommand({ connectionStatus: 1, showPrivileges: true })</code></dt>
+          <dt><code>db.runCommand({ connectionStatus: <span class="n">1</span>, showPrivileges: <span class="n">true</span> })</code></dt>
           <dd>Who you are logged in as, and what you are allowed to do.</dd>
         </div>
         <div class="cmd">
@@ -222,7 +273,7 @@
           <dd>Healthy: <code>current</code> is steady and <code>available</code> is nowhere near zero.</dd>
         </div>
         <div class="cmd wide">
-          <dt><code>db.currentOp({ active: true, secs_running: { $gte: 5 } })</code></dt>
+          <dt><code>db.currentOp({ active: <span class="n">true</span>, secs_running: { <span class="o">$gte</span>: <span class="n">5</span> } })</code></dt>
           <dd>Operations running for five seconds or more. Healthy: nothing you do not recognise.</dd>
         </div>
       </dl>
@@ -239,13 +290,13 @@
           <dt><code>rs.conf()</code></dt>
           <dd>The replica set configuration: members, priorities, votes, tags and settings.</dd>
         </div>
-        <div class="cmd wide">
+        <div class="cmd wide full">
           <dt><pre><code>rs.status().members.forEach(m =&gt;
-  print(m.name, m.stateStr, m.health ? "up" : "DOWN", m.optimeDate))</code></pre></dt>
+  print(m.name, m.stateStr, m.health ? <span class="s">"up"</span> : <span class="s">"DOWN"</span>, m.optimeDate))</code></pre></dt>
           <dd>One line per member: name, state, health and the time of the last operation it applied.</dd>
         </div>
         <div class="cmd">
-          <dt><code>db.adminCommand({ getDefaultRWConcern: 1 })</code></dt>
+          <dt><code>db.adminCommand({ getDefaultRWConcern: <span class="n">1</span> })</code></dt>
           <dd>The cluster-wide default read and write concern.</dd>
         </div>
       </dl>
@@ -275,43 +326,43 @@
       <dl class="cmds">
         <div class="cmd wide change">
           <dt><pre><code>rs.initiate({
-  _id: "rs0",
+  _id: <span class="s">"rs0"</span>,
   members: [
-    { _id: 0, host: "db1.example.net:27017" },
-    { _id: 1, host: "db2.example.net:27017" },
-    { _id: 2, host: "db3.example.net:27017" }
+    { _id: <span class="n">0</span>, host: <span class="s">"db1.example.net:27017"</span> },
+    { _id: <span class="n">1</span>, host: <span class="s">"db2.example.net:27017"</span> },
+    { _id: <span class="n">2</span>, host: <span class="s">"db3.example.net:27017"</span> }
   ]
 })</code></pre></dt>
           <dd>Create the replica set. Run it once, on one member, after every <code>mongod</code> has started with the same <code>replSetName</code>.</dd>
         </div>
         <div class="cmd wide change">
-          <dt><code>rs.add({ host: "db4.example.net:27017", priority: 0, votes: 0 })</code></dt>
+          <dt><code>rs.add({ host: <span class="s">"db4.example.net:27017"</span>, priority: <span class="n">0</span>, votes: <span class="n">0</span> })</code></dt>
           <dd>Add a member that cannot vote or become primary while it runs its initial sync. Give it a vote and a priority with <code>rs.reconfig()</code> once it reaches <code>SECONDARY</code>.</dd>
         </div>
         <div class="cmd change">
-          <dt><code>rs.addArb("arb1.example.net:27017")</code></dt>
+          <dt><code>rs.addArb(<span class="s">"arb1.example.net:27017"</span>)</code></dt>
           <dd>Add an arbiter. Set a cluster-wide write concern with <code>setDefaultRWConcern</code> first, or the reconfiguration is refused. Never run more than one arbiter.</dd>
         </div>
         <div class="cmd change">
-          <dt><code>rs.remove("db4.example.net:27017")</code></dt>
+          <dt><code>rs.remove(<span class="s">"db4.example.net:27017"</span>)</code></dt>
           <dd>Remove a member. Shut its <code>mongod</code> down first.</dd>
         </div>
-        <div class="cmd wide change">
+        <div class="cmd wide full change">
           <dt><pre><code>cfg = rs.conf()
-cfg.members[2].priority = 0               <span class="c">// can never become primary</span>
-cfg.members[2].hidden = true              <span class="c">// invisible to applications</span>
-cfg.members[2].secondaryDelaySecs = 3600  <span class="c">// stays an hour behind</span>
+cfg.members[<span class="n">2</span>].priority = <span class="n">0</span>               <span class="c">// can never become primary</span>
+cfg.members[<span class="n">2</span>].hidden = <span class="n">true</span>              <span class="c">// invisible to applications</span>
+cfg.members[<span class="n">2</span>].secondaryDelaySecs = <span class="n">3600</span>  <span class="c">// stays an hour behind</span>
 rs.reconfig(cfg)</code></pre></dt>
           <dd>Edit the configuration and apply it. Run this on the primary. <code>members[2]</code> is a position in the array, not the member's <code>_id</code>, so check <code>rs.conf()</code> first. Each reconfiguration can add or remove only one voting member.</dd>
         </div>
         <div class="cmd danger">
-          <dt><code>rs.reconfig(cfg, { force: true })</code></dt>
+          <dt><code>rs.reconfig(cfg, { force: <span class="n">true</span> })</code></dt>
           <dd>Force a configuration onto a set that has lost its majority, from a surviving member. A last resort: it can roll back writes that the lost members had acknowledged.</dd>
         </div>
         <div class="cmd wide change">
           <dt><pre><code>db.adminCommand({
-  setDefaultRWConcern: 1,
-  defaultWriteConcern: { w: "majority" }
+  setDefaultRWConcern: <span class="n">1</span>,
+  defaultWriteConcern: { w: <span class="s">"majority"</span> }
 })</code></pre></dt>
           <dd>Set the cluster-wide default write concern.</dd>
         </div>
@@ -321,19 +372,19 @@ rs.reconfig(cfg)</code></pre></dt>
       <h3 id="rs-failover">Failover and maintenance</h3>
       <dl class="cmds">
         <div class="cmd danger">
-          <dt><code>rs.stepDown(60)</code></dt>
+          <dt><code>rs.stepDown(<span class="n">60</span>)</code></dt>
           <dd>Make the primary step down and stay ineligible for 60 seconds. Writes fail for a few seconds while a new primary is elected.</dd>
         </div>
         <div class="cmd change">
-          <dt><code>rs.freeze(120)</code></dt>
+          <dt><code>rs.freeze(<span class="n">120</span>)</code></dt>
           <dd>Stop this member from standing for election for 120 seconds. Run it on the secondaries you do not want to win. <code>rs.freeze(0)</code> lifts it.</dd>
         </div>
         <div class="cmd change">
-          <dt><code>rs.syncFrom("db2.example.net:27017")</code></dt>
+          <dt><code>rs.syncFrom(<span class="s">"db2.example.net:27017"</span>)</code></dt>
           <dd>Tell this secondary to replicate from a different member. The override is temporary.</dd>
         </div>
         <div class="cmd wide change">
-          <dt><code>db.adminCommand({ replSetResizeOplog: 1, size: 16000 })</code></dt>
+          <dt><code>db.adminCommand({ replSetResizeOplog: <span class="n">1</span>, size: <span class="n">16000</span> })</code></dt>
           <dd>Resize the oplog, in megabytes. It does not replicate, so run it on every member, secondaries first. Add <code>minRetentionHours</code> to guarantee a time window.</dd>
         </div>
         <div class="cmd danger">
@@ -390,7 +441,7 @@ rs.reconfig(cfg)</code></pre></dt>
           <dd>Shards, balancer state, databases and how each sharded collection is spread out.</dd>
         </div>
         <div class="cmd">
-          <dt><code>db.adminCommand({ listShards: 1 })</code></dt>
+          <dt><code>db.adminCommand({ listShards: <span class="n">1</span> })</code></dt>
           <dd>Every shard with its hosts and state.</dd>
         </div>
         <div class="cmd">
@@ -402,50 +453,50 @@ rs.reconfig(cfg)</code></pre></dt>
           <dd>Whether the balancer is enabled. <code>sh.isBalancerRunning()</code> tells you whether it is moving data right now.</dd>
         </div>
         <div class="cmd wide">
-          <dt><code>db.adminCommand({ balancerCollectionStatus: "shop.orders" })</code></dt>
+          <dt><code>db.adminCommand({ balancerCollectionStatus: <span class="s">"shop.orders"</span> })</code></dt>
           <dd>Whether a collection is balanced, and if not, why the balancer still has work to do.</dd>
         </div>
         <div class="cmd">
-          <dt><code>db.getSiblingDB("config").collections.find()</code></dt>
+          <dt><code>db.getSiblingDB(<span class="s">"config"</span>).collections.find()</code></dt>
           <dd>Every sharded collection with its shard key.</dd>
         </div>
       </dl>
 
       <h3 id="sh-setup">Add shards and shard collections</h3>
       <dl class="cmds">
-        <div class="cmd wide change">
-          <dt><code>sh.addShard("shard3/db7.example.net:27018,db8.example.net:27018")</code></dt>
+        <div class="cmd wide full change">
+          <dt><code>sh.addShard(<span class="s">"shard3/db7.example.net:27018,db8.example.net:27018"</span>)</code></dt>
           <dd>Add a replica set as a shard. The balancer starts moving data to it straight away.</dd>
         </div>
         <div class="cmd change">
-          <dt><code>sh.shardCollection("shop.orders", { customerId: 1 })</code></dt>
+          <dt><code>sh.shardCollection(<span class="s">"shop.orders"</span>, { customerId: <span class="n">1</span> })</code></dt>
           <dd>Shard a collection on a ranged key. A non-empty collection needs an index that starts with the key.</dd>
         </div>
         <div class="cmd wide change">
-          <dt><code>sh.shardCollection("shop.events", { deviceId: "hashed" })</code></dt>
+          <dt><code>sh.shardCollection(<span class="s">"shop.events"</span>, { deviceId: <span class="s">"hashed"</span> })</code></dt>
           <dd>Shard on a hashed key. Spreads writes evenly, at the cost of range queries on that field.</dd>
         </div>
         <div class="cmd wide change">
           <dt><pre><code>db.adminCommand({
-  refineCollectionShardKey: "shop.orders",
-  key: { customerId: 1, orderId: 1 }
+  refineCollectionShardKey: <span class="s">"shop.orders"</span>,
+  key: { customerId: <span class="n">1</span>, orderId: <span class="n">1</span> }
 })</code></pre></dt>
           <dd>Add fields to the end of an existing shard key, to break up chunks that have grown too large to split. Create the supporting index first.</dd>
         </div>
-        <div class="cmd wide danger">
-          <dt><code>sh.reshardCollection("shop.orders", { region: 1, customerId: 1 })</code></dt>
+        <div class="cmd wide full danger">
+          <dt><code>sh.reshardCollection(<span class="s">"shop.orders"</span>, { region: <span class="n">1</span>, customerId: <span class="n">1</span> })</code></dt>
           <dd>Replace the shard key by rewriting the whole collection. Needs spare disk and I/O on every shard, and blocks writes for up to two seconds when it switches over.</dd>
         </div>
         <div class="cmd change">
-          <dt><code>sh.moveCollection("shop.audit", "shard2")</code></dt>
+          <dt><code>sh.moveCollection(<span class="s">"shop.audit"</span>, <span class="s">"shard2"</span>)</code></dt>
           <dd><span class="ver">8.0+</span> Move an unsharded collection to another shard.</dd>
         </div>
         <div class="cmd change">
-          <dt><code>sh.unshardCollection("shop.events", "shard1")</code></dt>
+          <dt><code>sh.unshardCollection(<span class="s">"shop.events"</span>, <span class="s">"shard1"</span>)</code></dt>
           <dd><span class="ver">8.0+</span> Turn a sharded collection back into an unsharded one on the shard you name.</dd>
         </div>
         <div class="cmd danger">
-          <dt><code>db.adminCommand({ movePrimary: "shop", to: "shard2" })</code></dt>
+          <dt><code>db.adminCommand({ movePrimary: <span class="s">"shop"</span>, to: <span class="s">"shard2"</span> })</code></dt>
           <dd>Move a database's unsharded collections to another shard. Writes to those collections fail while it runs, so schedule a maintenance window.</dd>
         </div>
       </dl>
@@ -458,35 +509,35 @@ rs.reconfig(cfg)</code></pre></dt>
           <dd>Disable the balancer and wait for any migration in progress to finish. Do this before backups and upgrades. <code>sh.startBalancer()</code> turns it back on.</dd>
         </div>
         <div class="cmd change">
-          <dt><code>sh.disableBalancing("shop.orders")</code></dt>
+          <dt><code>sh.disableBalancing(<span class="s">"shop.orders"</span>)</code></dt>
           <dd>Stop balancing one collection and leave the rest alone. <code>sh.enableBalancing("shop.orders")</code> undoes it.</dd>
         </div>
         <div class="cmd wide change">
-          <dt><pre><code>db.getSiblingDB("config").settings.updateOne(
-  { _id: "balancer" },
-  { $set: { activeWindow: { start: "01:00", stop: "05:00" } } },
-  { upsert: true }
+          <dt><pre><code>db.getSiblingDB(<span class="s">"config"</span>).settings.updateOne(
+  { _id: <span class="s">"balancer"</span> },
+  { <span class="o">$set</span>: { activeWindow: { start: <span class="s">"01:00"</span>, stop: <span class="s">"05:00"</span> } } },
+  { upsert: <span class="n">true</span> }
 )</code></pre></dt>
           <dd>Let the balancer run only between these times. They are read in the time zone of the config server primary.</dd>
         </div>
         <div class="cmd wide change">
-          <dt><pre><code>db.getSiblingDB("config").settings.updateOne(
-  { _id: "chunksize" },
-  { $set: { value: 256 } },
-  { upsert: true }
+          <dt><pre><code>db.getSiblingDB(<span class="s">"config"</span>).settings.updateOne(
+  { _id: <span class="s">"chunksize"</span> },
+  { <span class="o">$set</span>: { value: <span class="n">256</span> } },
+  { upsert: <span class="n">true</span> }
 )</code></pre></dt>
           <dd>Change the target range size, in megabytes. The default is 128 since 6.0.</dd>
         </div>
         <div class="cmd wide change">
-          <dt><code>sh.moveChunk("shop.orders", { customerId: 5000 }, "shard2")</code></dt>
+          <dt><code>sh.moveChunk(<span class="s">"shop.orders"</span>, { customerId: <span class="n">5000</span> }, <span class="s">"shard2"</span>)</code></dt>
           <dd>Move the chunk that contains this shard key value to another shard by hand.</dd>
         </div>
         <div class="cmd change">
-          <dt><code>sh.splitAt("shop.orders", { customerId: 5000 })</code></dt>
+          <dt><code>sh.splitAt(<span class="s">"shop.orders"</span>, { customerId: <span class="n">5000</span> })</code></dt>
           <dd>Split a chunk at an exact shard key value.</dd>
         </div>
         <div class="cmd change">
-          <dt><code>db.adminCommand({ flushRouterConfig: 1 })</code></dt>
+          <dt><code>db.adminCommand({ flushRouterConfig: <span class="n">1</span> })</code></dt>
           <dd>Make a router reload its routing table from the config servers. Try this when one router returns stale results.</dd>
         </div>
       </dl>
@@ -495,20 +546,20 @@ rs.reconfig(cfg)</code></pre></dt>
       <p class="note">Pin ranges of the shard key to particular shards, for example to keep a region's data in that region. This example assumes the shard key is <code>{ region: 1, customerId: 1 }</code>.</p>
       <dl class="cmds">
         <div class="cmd change">
-          <dt><code>sh.addShardToZone("shard1", "EU")</code></dt>
+          <dt><code>sh.addShardToZone(<span class="s">"shard1"</span>, <span class="s">"EU"</span>)</code></dt>
           <dd>Put a shard in a zone. A shard can belong to several zones.</dd>
         </div>
         <div class="cmd wide change">
           <dt><pre><code>sh.updateZoneKeyRange(
-  "shop.orders",
-  { region: "EU", customerId: MinKey },
-  { region: "EU", customerId: MaxKey },
-  "EU"
+  <span class="s">"shop.orders"</span>,
+  { region: <span class="s">"EU"</span>, customerId: <span class="n">MinKey</span> },
+  { region: <span class="s">"EU"</span>, customerId: <span class="n">MaxKey</span> },
+  <span class="s">"EU"</span>
 )</code></pre></dt>
           <dd>Assign a range of shard key values to a zone. The lower bound is included and the upper bound is not.</dd>
         </div>
         <div class="cmd change">
-          <dt><code>sh.removeShardFromZone("shard1", "EU")</code></dt>
+          <dt><code>sh.removeShardFromZone(<span class="s">"shard1"</span>, <span class="s">"EU"</span>)</code></dt>
           <dd>Take a shard out of a zone.</dd>
         </div>
       </dl>
@@ -530,21 +581,21 @@ rs.reconfig(cfg)</code></pre></dt>
 
       <dl class="cmds">
         <div class="cmd wide change">
-          <dt><pre><code>db.getSiblingDB("admin").createUser({
-  user: "opsAdmin",
+          <dt><pre><code>db.getSiblingDB(<span class="s">"admin"</span>).createUser({
+  user: <span class="s">"opsAdmin"</span>,
   pwd: passwordPrompt(),
   roles: [
-    { role: "clusterAdmin", db: "admin" },
-    { role: "userAdminAnyDatabase", db: "admin" }
+    { role: <span class="s">"clusterAdmin"</span>, db: <span class="s">"admin"</span> },
+    { role: <span class="s">"userAdminAnyDatabase"</span>, db: <span class="s">"admin"</span> }
   ]
 })</code></pre></dt>
           <dd>Create an administrator. <code>passwordPrompt()</code> asks for the password instead of leaving it in your history.</dd>
         </div>
         <div class="cmd wide change">
-          <dt><pre><code>db.getSiblingDB("admin").createUser({
-  user: "shopApp",
+          <dt><pre><code>db.getSiblingDB(<span class="s">"admin"</span>).createUser({
+  user: <span class="s">"shopApp"</span>,
   pwd: passwordPrompt(),
-  roles: [ { role: "readWrite", db: "shop" } ]
+  roles: [ { role: <span class="s">"readWrite"</span>, db: <span class="s">"shop"</span> } ]
 })</code></pre></dt>
           <dd>Create an application user that can read and write one database and nothing else.</dd>
         </div>
@@ -552,34 +603,34 @@ rs.reconfig(cfg)</code></pre></dt>
           <dt><code>db.getUsers()</code></dt>
           <dd>Users defined in the current database. <code>db.getUser("shopApp")</code> shows one.</dd>
         </div>
-        <div class="cmd wide change">
-          <dt><code>db.grantRolesToUser("shopApp", [ { role: "read", db: "reporting" } ])</code></dt>
+        <div class="cmd wide full change">
+          <dt><code>db.grantRolesToUser(<span class="s">"shopApp"</span>, [ { role: <span class="s">"read"</span>, db: <span class="s">"reporting"</span> } ])</code></dt>
           <dd>Give a user another role. <code>db.revokeRolesFromUser()</code> takes the same arguments.</dd>
         </div>
         <div class="cmd change">
-          <dt><code>db.changeUserPassword("shopApp", passwordPrompt())</code></dt>
+          <dt><code>db.changeUserPassword(<span class="s">"shopApp"</span>, passwordPrompt())</code></dt>
           <dd>Change a password. Connections that are already open stay authenticated.</dd>
         </div>
         <div class="cmd danger">
-          <dt><code>db.dropUser("shopApp")</code></dt>
+          <dt><code>db.dropUser(<span class="s">"shopApp"</span>)</code></dt>
           <dd>Delete a user. Anything still using that account starts failing.</dd>
         </div>
-        <div class="cmd wide change">
-          <dt><pre><code>db.getSiblingDB("admin").createRole({
-  role: "killSlowOps",
+        <div class="cmd wide full change">
+          <dt><pre><code>db.getSiblingDB(<span class="s">"admin"</span>).createRole({
+  role: <span class="s">"killSlowOps"</span>,
   privileges: [
-    { resource: { cluster: true }, actions: [ "inprog", "killop" ] }
+    { resource: { cluster: <span class="n">true</span> }, actions: [ <span class="s">"inprog"</span>, <span class="s">"killop"</span> ] }
   ],
   roles: []
 })</code></pre></dt>
           <dd>Define a custom role with exactly the actions you want to hand out.</dd>
         </div>
         <div class="cmd">
-          <dt><code>db.getRoles({ showBuiltinRoles: true })</code></dt>
+          <dt><code>db.getRoles({ showBuiltinRoles: <span class="n">true</span> })</code></dt>
           <dd>Every role in the current database, including the built-in ones.</dd>
         </div>
-        <div class="cmd wide change">
-          <dt><pre><code class="sh">openssl rand -base64 756 &gt; /etc/mongodb/keyfile &amp;&amp; chmod 400 /etc/mongodb/keyfile</code></pre></dt>
+        <div class="cmd wide full change">
+          <dt><pre><code class="sh">openssl rand <span class="o">-base64</span> 756 &gt; /etc/mongodb/keyfile &amp;&amp; chmod 400 /etc/mongodb/keyfile</code></pre></dt>
           <dd>Generate the key file members use to authenticate to each other. Copy the same file to every member, owned by the user that runs <code>mongod</code>.</dd>
         </div>
       </dl>
@@ -612,24 +663,24 @@ rs.reconfig(cfg)</code></pre></dt>
       <h3 id="mon-ops">Running operations</h3>
       <dl class="cmds">
         <div class="cmd wide">
-          <dt><code>db.currentOp({ active: true, secs_running: { $gte: 5 } })</code></dt>
+          <dt><code>db.currentOp({ active: <span class="n">true</span>, secs_running: { <span class="o">$gte</span>: <span class="n">5</span> } })</code></dt>
           <dd>Operations that have been running for five seconds or more.</dd>
         </div>
         <div class="cmd">
-          <dt><code>db.currentOp({ waitingForLock: true })</code></dt>
+          <dt><code>db.currentOp({ waitingForLock: <span class="n">true</span> })</code></dt>
           <dd>Operations queued behind a lock.</dd>
         </div>
-        <div class="cmd wide">
-          <dt><pre><code>db.getSiblingDB("admin").aggregate([
-  { $currentOp: { allUsers: true, idleConnections: false } },
-  { $match: { secs_running: { $gte: 5 } } },
-  { $project: { opid: 1, secs_running: 1, ns: 1, op: 1, client: 1, "command.comment": 1 } },
-  { $sort: { secs_running: -1 } }
+        <div class="cmd wide full">
+          <dt><pre><code>db.getSiblingDB(<span class="s">"admin"</span>).aggregate([
+  { <span class="o">$currentOp</span>: { allUsers: <span class="n">true</span>, idleConnections: <span class="n">false</span> } },
+  { <span class="o">$match</span>: { secs_running: { <span class="o">$gte</span>: <span class="n">5</span> } } },
+  { <span class="o">$project</span>: { opid: <span class="n">1</span>, secs_running: <span class="n">1</span>, ns: <span class="n">1</span>, op: <span class="n">1</span>, client: <span class="n">1</span>, <span class="s">"command.comment"</span>: <span class="n">1</span> } },
+  { <span class="o">$sort</span>: { secs_running: -<span class="n">1</span> } }
 ])</code></pre></dt>
           <dd>The same information as an aggregation, so you can filter, project and sort it. Works on routers too.</dd>
         </div>
         <div class="cmd change">
-          <dt><code>db.killOp(12345)</code></dt>
+          <dt><code>db.killOp(<span class="n">12345</span>)</code></dt>
           <dd>Stop an operation by its <code>opid</code>. On a router the id is a string such as <code>"shard1:12345"</code>. Do not kill internal replication or migration operations.</dd>
         </div>
       </dl>
@@ -653,19 +704,19 @@ rs.reconfig(cfg)</code></pre></dt>
           <dd>Readers and writers waiting for a lock. Numbers that stay above zero mean the server is saturated.</dd>
         </div>
         <div class="cmd">
-          <dt><code>db.stats(1024 * 1024)</code></dt>
+          <dt><code>db.stats(<span class="n">1024</span> * <span class="n">1024</span>)</code></dt>
           <dd>Data, storage and index size for the current database, in megabytes.</dd>
         </div>
         <div class="cmd">
-          <dt><code>db.orders.stats({ scale: 1024 * 1024 })</code></dt>
+          <dt><code>db.orders.stats({ scale: <span class="n">1024</span> * <span class="n">1024</span> })</code></dt>
           <dd>The same for one collection, with a size for each index.</dd>
         </div>
         <div class="cmd">
-          <dt><code class="sh">mongostat --uri "$MONGODB_URI" --discover 5</code></dt>
+          <dt><code class="sh">mongostat <span class="o">--uri</span> <span class="s">"$MONGODB_URI"</span> <span class="o">--discover</span> 5</code></dt>
           <dd>A line of throughput, cache and connection figures for every member, every five seconds.</dd>
         </div>
         <div class="cmd">
-          <dt><code class="sh">mongotop --uri "$MONGODB_URI" 5</code></dt>
+          <dt><code class="sh">mongotop <span class="o">--uri</span> <span class="s">"$MONGODB_URI"</span> 5</code></dt>
           <dd>Time spent reading and writing, per collection.</dd>
         </div>
       </dl>
@@ -673,32 +724,32 @@ rs.reconfig(cfg)</code></pre></dt>
       <h3 id="mon-slow">Slow queries and logs</h3>
       <dl class="cmds">
         <div class="cmd change">
-          <dt><code>db.setProfilingLevel(1, { slowms: 100 })</code></dt>
+          <dt><code>db.setProfilingLevel(<span class="n">1</span>, { slowms: <span class="n">100</span> })</code></dt>
           <dd>Record operations slower than 100 ms in <code>system.profile</code> for the current database. It adds overhead, so turn it off with <code>db.setProfilingLevel(0)</code> when you are done. Set it on each shard, not on a router.</dd>
         </div>
         <div class="cmd">
-          <dt><code>db.system.profile.find().sort({ ts: -1 }).limit(5)</code></dt>
+          <dt><code>db.system.profile.find().sort({ ts: -<span class="n">1</span> }).limit(<span class="n">5</span>)</code></dt>
           <dd>The five most recent profiled operations. <code>db.getProfilingStatus()</code> shows the current level.</dd>
         </div>
         <div class="cmd wide">
-          <dt><code>db.orders.find({ customerId: 42 }).explain("executionStats")</code></dt>
+          <dt><code>db.orders.find({ customerId: <span class="n">42</span> }).explain(<span class="s">"executionStats"</span>)</code></dt>
           <dd>How a query runs. Look for <code>COLLSCAN</code>, and for <code>totalDocsExamined</code> far above <code>nReturned</code>.</dd>
         </div>
-        <div class="cmd wide">
-          <dt><pre><code class="sh">grep '"Slow query"' /var/log/mongodb/mongod.log \
-    | jq -c '{ ns: .attr.ns, ms: .attr.durationMillis, plan: .attr.planSummary }'</code></pre></dt>
+        <div class="cmd wide full">
+          <dt><pre><code class="sh">grep <span class="s">'"Slow query"'</span> /var/log/mongodb/mongod.log \
+    | jq <span class="o">-c</span> <span class="s">'{ ns: .attr.ns, ms: .attr.durationMillis, plan: .attr.planSummary }'</span></code></pre></dt>
           <dd>Pull slow operations out of the log, which is one JSON document per line. Operations over 100 ms are logged even with the profiler off.</dd>
         </div>
         <div class="cmd">
-          <dt><code>db.adminCommand({ getLog: "global" })</code></dt>
+          <dt><code>db.adminCommand({ getLog: <span class="s">"global"</span> })</code></dt>
           <dd>The most recent log lines, without leaving the shell.</dd>
         </div>
         <div class="cmd change">
-          <dt><code>db.setLogLevel(1, "replication")</code></dt>
+          <dt><code>db.setLogLevel(<span class="n">1</span>, <span class="s">"replication"</span>)</code></dt>
           <dd>Raise log verbosity for one component, from 0 to 5. Put it back to 0 afterwards, because verbose logs fill disks.</dd>
         </div>
         <div class="cmd change">
-          <dt><code>db.adminCommand({ logRotate: 1 })</code></dt>
+          <dt><code>db.adminCommand({ logRotate: <span class="n">1</span> })</code></dt>
           <dd>Close the current log file and start a new one.</dd>
         </div>
       </dl>
@@ -714,35 +765,35 @@ rs.reconfig(cfg)</code></pre></dt>
           <dd>Every index on a collection.</dd>
         </div>
         <div class="cmd">
-          <dt><code>db.orders.aggregate([ { $indexStats: {} } ])</code></dt>
+          <dt><code>db.orders.aggregate([ { <span class="o">$indexStats</span>: {} } ])</code></dt>
           <dd>How often each index has been used since the process started. Check every member before deciding one is unused.</dd>
         </div>
         <div class="cmd wide change">
-          <dt><code>db.orders.createIndex({ customerId: 1, createdAt: -1 })</code></dt>
+          <dt><code>db.orders.createIndex({ customerId: <span class="n">1</span>, createdAt: -<span class="n">1</span> })</code></dt>
           <dd>Build an index. It builds on all data-bearing members at once and the collection stays usable, though a build on a large collection competes for I/O and cache.</dd>
         </div>
-        <div class="cmd wide change">
-          <dt><pre><code>db.sessions.createIndex({ lastSeen: 1 }, { expireAfterSeconds: 3600 })  <span class="c">// TTL: delete after an hour</span>
-db.users.createIndex({ email: 1 }, { unique: true })
-db.orders.createIndex({ status: 1 }, { partialFilterExpression: { status: "open" } })</code></pre></dt>
+        <div class="cmd wide full change">
+          <dt><pre><code>db.sessions.createIndex({ lastSeen: <span class="n">1</span> }, { expireAfterSeconds: <span class="n">3600</span> })  <span class="c">// TTL: delete after an hour</span>
+db.users.createIndex({ email: <span class="n">1</span> }, { unique: <span class="n">true</span> })
+db.orders.createIndex({ status: <span class="n">1</span> }, { partialFilterExpression: { status: <span class="s">"open"</span> } })</code></pre></dt>
           <dd>The options you will use most: expiry, uniqueness, and indexing only the documents that match a filter.</dd>
         </div>
         <div class="cmd wide">
-          <dt><code>db.currentOp({ "command.createIndexes": { $exists: true } })</code></dt>
+          <dt><code>db.currentOp({ <span class="s">"command.createIndexes"</span>: { <span class="o">$exists</span>: <span class="n">true</span> } })</code></dt>
           <dd>Index builds in progress.</dd>
         </div>
         <div class="cmd change">
-          <dt><code>db.orders.hideIndex("status_1")</code></dt>
+          <dt><code>db.orders.hideIndex(<span class="s">"status_1"</span>)</code></dt>
           <dd>Hide an index from the query planner while still maintaining it. See what slows down before you drop it for real. <code>unhideIndex()</code> brings it back instantly.</dd>
         </div>
         <div class="cmd danger">
-          <dt><code>db.orders.dropIndex("status_1")</code></dt>
+          <dt><code>db.orders.dropIndex(<span class="s">"status_1"</span>)</code></dt>
           <dd>Drop an index. Queries that relied on it turn into collection scans at once, and rebuilding takes time.</dd>
         </div>
-        <div class="cmd wide change">
+        <div class="cmd wide full change">
           <dt><pre><code>db.runCommand({
-  collMod: "sessions",
-  index: { keyPattern: { lastSeen: 1 }, expireAfterSeconds: 86400 }
+  collMod: <span class="s">"sessions"</span>,
+  index: { keyPattern: { lastSeen: <span class="n">1</span> }, expireAfterSeconds: <span class="n">86400</span> }
 })</code></pre></dt>
           <dd>Change a TTL index's expiry without rebuilding it.</dd>
         </div>
@@ -755,30 +806,31 @@ db.orders.createIndex({ status: 1 }, { partialFilterExpression: { status: "open"
       <p class="intro">A backup you have never restored is a guess. Restore one into a scratch environment on a schedule.</p>
 
       <dl class="cmds">
-        <div class="cmd wide">
-          <dt><pre><code class="sh">mongodump --uri "mongodb://db1.example.net,db2.example.net,db3.example.net/?replicaSet=rs0" \
-    --readPreference secondary --oplog --gzip --archive=/backup/rs0-$(date +%F).gz</code></pre></dt>
+        <div class="cmd wide full">
+          <dt><pre><code class="sh">mongodump <span class="o">--uri</span> <span class="s">"mongodb://db1.example.net,db2.example.net,db3.example.net/?replicaSet=rs0"</span> \
+    <span class="o">--readPreference</span> secondary <span class="o">--oplog</span> <span class="o">--gzip</span> <span class="o">--archive</span>=/backup/rs0-$(date +%F).gz</code></pre></dt>
           <dd>Dump a whole replica set to one compressed file, reading from a secondary. <code>--oplog</code> captures writes made during the dump so the result is consistent to a single moment. It only works for a full dump, and not through a router.</dd>
         </div>
-        <div class="cmd wide change">
-          <dt><code class="sh">mongorestore --uri "$MONGODB_URI" --gzip --archive=/backup/rs0-2026-01-15.gz --oplogReplay</code></dt>
+        <div class="cmd wide full change">
+          <dt><pre><code class="sh">mongorestore <span class="o">--uri</span> <span class="s">"$MONGODB_URI"</span> <span class="o">--gzip</span> <span class="o">--archive</span>=/backup/rs0-2026-01-15.gz <span class="o">--oplogReplay</span></code></pre></dt>
           <dd>Restore a dump and replay the captured oplog. Existing documents with the same <code>_id</code> are left as they are.</dd>
         </div>
-        <div class="cmd wide danger">
-          <dt><code class="sh">mongorestore --uri "$MONGODB_URI" --gzip --archive=/backup/rs0-2026-01-15.gz --drop</code></dt>
+        <div class="cmd wide full danger">
+          <dt><pre><code class="sh">mongorestore <span class="o">--uri</span> <span class="s">"$MONGODB_URI"</span> <span class="o">--gzip</span> <span class="o">--archive</span>=/backup/rs0-2026-01-15.gz <span class="o">--drop</span></code></pre></dt>
           <dd>Restore after dropping every collection that is in the dump. Whatever was in those collections is gone.</dd>
         </div>
-        <div class="cmd wide change">
-          <dt><pre><code class="sh">mongorestore --uri "$MONGODB_URI" --gzip --archive=/backup/rs0-2026-01-15.gz \
-    --nsInclude "shop.*" --nsFrom "shop.*" --nsTo "shop_restored.*"</code></pre></dt>
+        <div class="cmd wide full change">
+          <dt><pre><code class="sh">mongorestore <span class="o">--uri</span> <span class="s">"$MONGODB_URI"</span> <span class="o">--gzip</span> <span class="o">--archive</span>=/backup/rs0-2026-01-15.gz \
+    <span class="o">--nsInclude</span> <span class="s">"shop.*"</span> <span class="o">--nsFrom</span> <span class="s">"shop.*"</span> <span class="o">--nsTo</span> <span class="s">"shop_restored.*"</span></code></pre></dt>
           <dd>Restore one database under a different name, so you can compare it with the live one.</dd>
         </div>
-        <div class="cmd wide">
-          <dt><code class="sh">mongodump --uri "$MONGODB_URI" --db shop --collection orders --gzip --out /backup/orders</code></dt>
+        <div class="cmd wide full">
+          <dt><pre><code class="sh">mongodump <span class="o">--uri</span> <span class="s">"$MONGODB_URI"</span> <span class="o">--db</span> shop <span class="o">--collection</span> orders <span class="o">--gzip</span> <span class="o">--out</span> /backup/orders</code></pre></dt>
           <dd>Dump a single collection.</dd>
         </div>
-        <div class="cmd wide">
-          <dt><code class="sh">mongoexport --uri "$MONGODB_URI" --db shop --collection orders --type=csv --fields _id,total --out orders.csv</code></dt>
+        <div class="cmd wide full">
+          <dt><pre><code class="sh">mongoexport <span class="o">--uri</span> <span class="s">"$MONGODB_URI"</span> <span class="o">--db</span> shop <span class="o">--collection</span> orders \
+    <span class="o">--type</span>=csv <span class="o">--fields</span> _id,total <span class="o">--out</span> orders.csv</code></pre></dt>
           <dd>Export to CSV or JSON for people and other tools. It loses BSON types, so do not use it for backups.</dd>
         </div>
         <div class="cmd danger">
@@ -795,12 +847,12 @@ db.orders.createIndex({ status: 1 }, { partialFilterExpression: { status: "open"
 
       <h3 id="mt-upgrade">Upgrade to a new major version</h3>
       <dl class="cmds">
-        <div class="cmd wide">
-          <dt><code>db.adminCommand({ getParameter: 1, featureCompatibilityVersion: 1 })</code></dt>
+        <div class="cmd wide full">
+          <dt><code>db.adminCommand({ getParameter: <span class="n">1</span>, featureCompatibilityVersion: <span class="n">1</span> })</code></dt>
           <dd>The feature compatibility version. It must match the version you are running now before you upgrade to the next one.</dd>
         </div>
-        <div class="cmd wide danger">
-          <dt><code>db.adminCommand({ setFeatureCompatibilityVersion: "8.0", confirm: true })</code></dt>
+        <div class="cmd wide full danger">
+          <dt><code>db.adminCommand({ setFeatureCompatibilityVersion: <span class="s">"8.0"</span>, confirm: <span class="n">true</span> })</code></dt>
           <dd>Turn on the new version's features once every binary is upgraded. Treat it as one-way: from 7.0, going back needs help from MongoDB support. Let the new binaries run for a while first.</dd>
         </div>
       </dl>
@@ -814,15 +866,15 @@ db.orders.createIndex({ status: 1 }, { partialFilterExpression: { status: "open"
       <h3 id="mt-storage">Storage</h3>
       <dl class="cmds">
         <div class="cmd change">
-          <dt><code>db.runCommand({ compact: "orders" })</code></dt>
+          <dt><code>db.runCommand({ compact: <span class="s">"orders"</span> })</code></dt>
           <dd>Give disk space freed by deletes back to the operating system. It does not replicate, so run it on one secondary at a time, then step the primary down and run it there.</dd>
         </div>
         <div class="cmd danger">
-          <dt><code>db.orders.validate({ full: true })</code></dt>
+          <dt><code>db.orders.validate({ full: <span class="n">true</span> })</code></dt>
           <dd>Check a collection's data and indexes for corruption. It locks the collection while it runs and is slow on large ones. Run it on a secondary.</dd>
         </div>
         <div class="cmd change">
-          <dt><code>db.orders.renameCollection("orders_2025")</code></dt>
+          <dt><code>db.orders.renameCollection(<span class="s">"orders_2025"</span>)</code></dt>
           <dd>Rename a collection. Change streams open on it are invalidated.</dd>
         </div>
         <div class="cmd danger">
@@ -838,11 +890,11 @@ db.orders.createIndex({ status: 1 }, { partialFilterExpression: { status: "open"
       <h3 id="mt-params">Runtime settings</h3>
       <dl class="cmds">
         <div class="cmd">
-          <dt><code>db.adminCommand({ getParameter: "*" })</code></dt>
+          <dt><code>db.adminCommand({ getParameter: <span class="s">"*"</span> })</code></dt>
           <dd>Every server parameter and its current value.</dd>
         </div>
-        <div class="cmd wide change">
-          <dt><code>db.adminCommand({ setParameter: 1, transactionLifetimeLimitSeconds: 120 })</code></dt>
+        <div class="cmd wide full change">
+          <dt><code>db.adminCommand({ setParameter: <span class="n">1</span>, transactionLifetimeLimitSeconds: <span class="n">120</span> })</code></dt>
           <dd>Change a parameter on this process until it restarts. Put it in the configuration file as well if you want it to last.</dd>
         </div>
       </dl>
@@ -854,20 +906,20 @@ db.orders.createIndex({ status: 1 }, { partialFilterExpression: { status: "open"
       <p class="intro">A starting point for <code>/etc/mongod.conf</code> on a replica set member with authentication and TLS.</p>
 
       <dl class="cmds">
-        <div class="cmd wide">
-          <dt><pre><code>storage:
+        <div class="cmd wide full">
+          <dt><pre><code class="yaml">storage:
   dbPath: /var/lib/mongo
   wiredTiger:
     engineConfig:
-      cacheSizeGB: 8            <span class="c"># default: half of (RAM minus 1 GB)</span>
+      cacheSizeGB: <span class="n">8</span>            <span class="c"># default: half of (RAM minus 1 GB)</span>
 
 systemLog:
   destination: file
   path: /var/log/mongodb/mongod.log
-  logAppend: true
+  logAppend: <span class="n">true</span>
 
 net:
-  port: 27017
+  port: <span class="n">27017</span>
   bindIp: localhost,db1.example.net
   tls:
     mode: requireTLS
@@ -880,19 +932,19 @@ security:
 
 replication:
   replSetName: rs0
-  oplogSizeMB: 16000
+  oplogSizeMB: <span class="n">16000</span>
 
 operationProfiling:
-  slowOpThresholdMs: 100
+  slowOpThresholdMs: <span class="n">100</span>
 
 <span class="c"># Sharded clusters only. Use configsvr on config servers.</span>
 <span class="c"># sharding:</span>
 <span class="c">#   clusterRole: shardsvr</span></code></pre></dt>
           <dd>Lower <code>cacheSizeGB</code> when <code>mongod</code> shares the host with anything else, including a second <code>mongod</code>.</dd>
         </div>
-        <div class="cmd wide">
-          <dt><pre><code>net:
-  port: 27017
+        <div class="cmd wide full">
+          <dt><pre><code class="yaml">net:
+  port: <span class="n">27017</span>
   bindIp: localhost,mongos1.example.net
 
 security:
