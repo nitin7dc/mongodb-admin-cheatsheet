@@ -40,8 +40,8 @@ Lines that start with `$` run in your system shell. Everything else is typed int
 Open `index.html` in a browser. That is all it needs.
 
 ```sh
-git clone <repository-url>
-cd <repository-folder>
+git clone https://github.com/nitin7dc/mongodb-admin-cheatsheet.git
+cd mongodb-admin-cheatsheet
 open index.html        # macOS. Use xdg-open on Linux, or start on Windows.
 ```
 
