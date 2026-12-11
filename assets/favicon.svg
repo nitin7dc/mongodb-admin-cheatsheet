@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- A replica set as drawn on the page: one primary, two secondaries -->
+  <style>
+    .tile { fill: #13212e; }
+    .primary { fill: #fbfcfd; }
+    .secondary { fill: none; stroke: #fbfcfd; stroke-width: 2; }
+    @media (prefers-color-scheme: dark) {
+      .tile { fill: #e2e9ef; }
+      .primary { fill: #121e29; }
+      .secondary { stroke: #121e29; }
+    }
+  </style>
+  <rect class="tile" width="32" height="32" rx="6"/>
+  <rect class="primary" x="5" y="5" width="22" height="9" rx="1.5"/>
+  <rect class="secondary" x="6" y="19" width="8" height="7" rx="1"/>
+  <rect class="secondary" x="18" y="19" width="8" height="7" rx="1"/>
+</svg>

@@ -53,6 +53,7 @@ Other conventions:
 - **Escape** `<`, `>` and `&` inside code as `&lt;`, `&gt;` and `&amp;`.
 - **Example names** stay consistent: replica set `rs0`, hosts `db1.example.net` onwards, database `shop`, collection `orders`, users `opsAdmin` and `shopApp`.
 - **New sub-headings** need an `id` and a matching link in the sidebar list at the top of `index.html`.
+- **New sections** end with the same "Back to contents" paragraph as the others, and get a row in the README table.
 
 ## Layout classes and syntax colours
 
@@ -68,6 +69,14 @@ It needs Python 3 and nothing else, and it is safe to run as often as you like. 
 - wraps strings, numbers and options in the `<span class="s">`, `<span class="n">` and `<span class="o">` elements that give the code its colours.
 
 The page does not depend on the script. A row you leave unformatted still displays, just without colours and possibly with an awkward line break.
+
+## Check your change
+
+```sh
+python3 tools/check.py
+```
+
+This confirms that every tag is closed, every link on the page points somewhere, every heading is in the sidebar, and the formatting script has been run. The same check runs on every pull request.
 
 ## Writing descriptions
 

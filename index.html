@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MongoDB cluster admin cheat sheet</title>
   <meta name="description" content="The mongosh commands a MongoDB admin needs to run replica sets and sharded clusters, each marked by how risky it is to run. Covers MongoDB 6.0 to 8.0.">
+  <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="canonical" href="https://nitin7dc.github.io/mongodb-admin-cheatsheet/">
 
   <!-- Link previews in chat apps and social networks -->
@@ -21,9 +24,10 @@
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
+<a class="skip" href="#content">Skip to content</a>
 <div class="page">
 
-  <nav class="toc" aria-label="Sections">
+  <nav class="toc" id="contents" aria-label="Sections">
     <p class="toc-title">MongoDB cluster admin</p>
     <ol class="toc-list">
       <li><a href="#service">Start and stop</a>
@@ -78,6 +82,7 @@
         </ol>
       </li>
       <li><a href="#config">Configuration file</a></li>
+      <li><a href="#host">Host checklist</a></li>
       <li><a href="#troubleshooting">Troubleshooting</a></li>
     </ol>
     <fieldset class="theme">
@@ -93,7 +98,7 @@
     </fieldset>
   </nav>
 
-  <main class="sheet">
+  <main class="sheet" id="content">
 
     <header>
       <h1>MongoDB cluster admin cheat sheet</h1>
@@ -194,7 +199,7 @@
         </div>
         <div class="cmd danger">
           <dt><code class="sh">sudo kill -9 &lt;pid&gt;</code></dt>
-          <dd>The dangerous kill, for a process that is hung and ignores everything else. Nothing is flushed: writes not yet in the journal are lost, and the next start has to recover first.</dd>
+          <dd>The dangerous kill, for a process that is hung and ignores everything else. Nothing is flushed: writes acknowledged in the last moments before the kill can be lost, and the next start has to recover first.</dd>
         </div>
       </dl>
 
@@ -202,7 +207,7 @@
       <dl class="cmds">
         <div class="cmd wide change">
           <dt><code class="sh">sudo <span class="o">-u</span> mongodb mongod <span class="o">--port</span> 40000 <span class="o">--dbpath</span> /var/lib/mongodb</code></dt>
-          <dd>Start by hand on a spare port, so no application can connect while <code>mongod</code> replays its journal. Run it as the service user (<code>mongodb</code> on Debian and Ubuntu, <code>mongod</code> on RHEL), never as root, or the data files end up owned by root and the service refuses to start afterwards.</dd>
+          <dd>Start by hand on a spare port. Without a configuration file <code>mongod</code> listens on localhost only, so no application can connect while it replays its journal. Run it as the service user (<code>mongodb</code> on Debian and Ubuntu, <code>mongod</code> on RHEL), never as root, or the data files end up owned by root and the service refuses to start afterwards.</dd>
         </div>
       </dl>
       <ol class="steps">
@@ -212,6 +217,7 @@
         <li>Start the service as normal with <code>sudo systemctl start mongod</code>.</li>
       </ol>
       <p class="note">Recovery also runs when you start the service normally. The spare port only keeps clients away while it happens. A replica set member can simply be started: it recovers, then catches up from the other members. If its files are damaged beyond that, <a href="#rs-resync">resync it</a>. If your configuration file sets storage options such as <code>directoryPerDB</code>, pass the same options on the command line.</p>
+      <p class="to-contents"><a href="#contents">Back to contents</a></p>
     </section>
 
     <!-- ============================================================ -->
@@ -257,6 +263,7 @@
           <dd>Server version. <code>db.serverCmdLineOpts()</code> shows the options and config file the process started with.</dd>
         </div>
       </dl>
+      <p class="to-contents"><a href="#contents">Back to contents</a></p>
     </section>
 
     <!-- ============================================================ -->
@@ -290,6 +297,7 @@
           <dd>Operations running for five seconds or more. Healthy: nothing you do not recognise.</dd>
         </div>
       </dl>
+      <p class="to-contents"><a href="#contents">Back to contents</a></p>
     </section>
 
     <!-- ============================================================ -->
@@ -354,7 +362,7 @@
         </div>
         <div class="cmd change">
           <dt><code>rs.addArb(<span class="s">"arb1.example.net:27017"</span>)</code></dt>
-          <dd>Add an arbiter. Set a cluster-wide write concern with <code>setDefaultRWConcern</code> first, or the reconfiguration is refused. Never run more than one arbiter.</dd>
+          <dd>Add an arbiter. Set a cluster-wide write concern with <code>setDefaultRWConcern</code> first: without one, the reconfiguration is refused when the arbiter would change the default. A second arbiter is refused outright.</dd>
         </div>
         <div class="cmd change">
           <dt><code>rs.remove(<span class="s">"db4.example.net:27017"</span>)</code></dt>
@@ -386,7 +394,7 @@ rs.reconfig(cfg)</code></pre></dt>
       <dl class="cmds">
         <div class="cmd danger">
           <dt><code>rs.stepDown(<span class="n">60</span>)</code></dt>
-          <dd>Make the primary step down and stay ineligible for 60 seconds. Writes fail for a few seconds while a new primary is elected.</dd>
+          <dd>Make the primary step down and stay ineligible for 60 seconds. Writes stall until a new primary is elected, usually a few seconds at most. Drivers with retryable writes ride through it.</dd>
         </div>
         <div class="cmd change">
           <dt><code>rs.freeze(<span class="n">120</span>)</code></dt>
@@ -402,7 +410,7 @@ rs.reconfig(cfg)</code></pre></dt>
         </div>
         <div class="cmd danger">
           <dt><code>db.shutdownServer()</code></dt>
-          <dd>Shut this <code>mongod</code> down cleanly. A primary steps down first, which triggers an election. Run it from the <code>admin</code> database.</dd>
+          <dd>Shut this <code>mongod</code> down cleanly. A primary steps down first, which triggers an election.</dd>
         </div>
       </dl>
 
@@ -440,6 +448,7 @@ rs.reconfig(cfg)</code></pre></dt>
           </tbody>
         </table>
       </div>
+      <p class="to-contents"><a href="#contents">Back to contents</a></p>
     </section>
 
     <!-- ============================================================ -->
@@ -498,15 +507,15 @@ rs.reconfig(cfg)</code></pre></dt>
         </div>
         <div class="cmd wide full danger">
           <dt><code>sh.reshardCollection(<span class="s">"shop.orders"</span>, { region: <span class="n">1</span>, customerId: <span class="n">1</span> })</code></dt>
-          <dd>Replace the shard key by rewriting the whole collection. Needs spare disk and I/O on every shard, and blocks writes for up to two seconds when it switches over.</dd>
+          <dd>Replace the shard key by rewriting the whole collection. Takes at least five minutes however small the collection, needs spare disk and I/O on every shard, and blocks writes for up to two seconds when it switches over.</dd>
         </div>
         <div class="cmd change">
           <dt><code>sh.moveCollection(<span class="s">"shop.audit"</span>, <span class="s">"shard2"</span>)</code></dt>
-          <dd><span class="ver">8.0+</span> Move an unsharded collection to another shard.</dd>
+          <dd><span class="ver">8.0+</span> Move an unsharded collection to another shard. Takes at least five minutes.</dd>
         </div>
         <div class="cmd change">
           <dt><code>sh.unshardCollection(<span class="s">"shop.events"</span>, <span class="s">"shard1"</span>)</code></dt>
-          <dd><span class="ver">8.0+</span> Turn a sharded collection back into an unsharded one on the shard you name.</dd>
+          <dd><span class="ver">8.0+</span> Turn a sharded collection back into an unsharded one on the shard you name. Takes at least five minutes.</dd>
         </div>
         <div class="cmd danger">
           <dt><code>db.adminCommand({ movePrimary: <span class="s">"shop"</span>, to: <span class="s">"shard2"</span> })</code></dt>
@@ -543,11 +552,11 @@ rs.reconfig(cfg)</code></pre></dt>
         </div>
         <div class="cmd wide change">
           <dt><code>sh.moveChunk(<span class="s">"shop.orders"</span>, { customerId: <span class="n">5000</span> }, <span class="s">"shard2"</span>)</code></dt>
-          <dd>Move the chunk that contains this shard key value to another shard by hand.</dd>
+          <dd>Move the chunk that contains this shard key value to another shard by hand. Give every field of the shard key.</dd>
         </div>
         <div class="cmd change">
           <dt><code>sh.splitAt(<span class="s">"shop.orders"</span>, { customerId: <span class="n">5000</span> })</code></dt>
-          <dd>Split a chunk at an exact shard key value.</dd>
+          <dd>Split a chunk at an exact shard key value. Give every field of the shard key.</dd>
         </div>
         <div class="cmd change">
           <dt><code>db.adminCommand({ flushRouterConfig: <span class="n">1</span> })</code></dt>
@@ -585,12 +594,13 @@ rs.reconfig(cfg)</code></pre></dt>
         <li>If the output lists <code>dbsToMove</code>, move each of those databases off with <code>movePrimary</code>.</li>
         <li>Run the command one last time. When it reports <code>completed</code>, you can shut the shard down.</li>
       </ol>
+      <p class="to-contents"><a href="#contents">Back to contents</a></p>
     </section>
 
     <!-- ============================================================ -->
     <section id="users">
       <h2>Users and roles</h2>
-      <p class="intro">In a sharded cluster, create users through a router so they are stored on the config servers. Users created directly on a shard exist only on that shard.</p>
+      <p class="intro">In a sharded cluster, create users through a router so they are stored on the config servers. Users created directly on a shard exist only on that shard. With authorization on and no users yet, create the first one from the host itself: the exception that allows it only covers connections over localhost.</p>
 
       <dl class="cmds">
         <div class="cmd wide change">
@@ -602,7 +612,7 @@ rs.reconfig(cfg)</code></pre></dt>
     { role: <span class="s">"userAdminAnyDatabase"</span>, db: <span class="s">"admin"</span> }
   ]
 })</code></pre></dt>
-          <dd>Create an administrator. <code>passwordPrompt()</code> asks for the password instead of leaving it in your history.</dd>
+          <dd>Create an administrator. <code>passwordPrompt()</code> asks for the password instead of leaving it in your history. These two roles manage the cluster and its users but cannot read application data.</dd>
         </div>
         <div class="cmd wide change">
           <dt><pre><code>db.getSiblingDB(<span class="s">"admin"</span>).createUser({
@@ -667,6 +677,7 @@ rs.reconfig(cfg)</code></pre></dt>
           </tbody>
         </table>
       </div>
+      <p class="to-contents"><a href="#contents">Back to contents</a></p>
     </section>
 
     <!-- ============================================================ -->
@@ -766,6 +777,7 @@ rs.reconfig(cfg)</code></pre></dt>
           <dd>Close the current log file and start a new one.</dd>
         </div>
       </dl>
+      <p class="to-contents"><a href="#contents">Back to contents</a></p>
     </section>
 
     <!-- ============================================================ -->
@@ -811,6 +823,7 @@ db.orders.createIndex({ status: <span class="n">1</span> }, { partialFilterExpre
           <dd>Change a TTL index's expiry without rebuilding it.</dd>
         </div>
       </dl>
+      <p class="to-contents"><a href="#contents">Back to contents</a></p>
     </section>
 
     <!-- ============================================================ -->
@@ -826,7 +839,7 @@ db.orders.createIndex({ status: <span class="n">1</span> }, { partialFilterExpre
         </div>
         <div class="cmd wide full change">
           <dt><pre><code class="sh">mongorestore <span class="o">--uri</span> <span class="s">"$MONGODB_URI"</span> <span class="o">--gzip</span> <span class="o">--archive</span>=/backup/rs0-2026-01-15.gz <span class="o">--oplogReplay</span></code></pre></dt>
-          <dd>Restore a dump and replay the captured oplog. Existing documents with the same <code>_id</code> are left as they are.</dd>
+          <dd>Restore a dump and replay the captured oplog. Existing documents with the same <code>_id</code> are left as they are, and counted as failed in the summary.</dd>
         </div>
         <div class="cmd wide full danger">
           <dt><pre><code class="sh">mongorestore <span class="o">--uri</span> <span class="s">"$MONGODB_URI"</span> <span class="o">--gzip</span> <span class="o">--archive</span>=/backup/rs0-2026-01-15.gz <span class="o">--drop</span></code></pre></dt>
@@ -848,10 +861,11 @@ db.orders.createIndex({ status: <span class="n">1</span> }, { partialFilterExpre
         </div>
         <div class="cmd danger">
           <dt><code>db.fsyncLock()</code></dt>
-          <dd>Flush to disk and block all writes so you can take a file system snapshot. Keep this shell open and run <code>db.fsyncUnlock()</code> as soon as the snapshot is taken. Do it on a secondary.</dd>
+          <dd>Flush to disk and block all writes so you can take a file system snapshot. Keep this shell open and run <code>db.fsyncUnlock()</code> as soon as the snapshot is taken. Do it on a secondary. Run on a router, it locks every shard and the config servers at once.</dd>
         </div>
       </dl>
       <p class="note">Snapshots of a volume that holds both the data files and the journal are consistent without a lock. For a sharded cluster, stop the balancer before any backup. A dump taken through a router while writes continue is not consistent across shards.</p>
+      <p class="to-contents"><a href="#contents">Back to contents</a></p>
     </section>
 
     <!-- ============================================================ -->
@@ -866,7 +880,7 @@ db.orders.createIndex({ status: <span class="n">1</span> }, { partialFilterExpre
         </div>
         <div class="cmd wide full danger">
           <dt><code>db.adminCommand({ setFeatureCompatibilityVersion: <span class="s">"8.0"</span>, confirm: <span class="n">true</span> })</code></dt>
-          <dd>Turn on the new version's features once every binary is upgraded. Treat it as one-way: from 7.0, going back needs help from MongoDB support. Let the new binaries run for a while first.</dd>
+          <dd>Turn on the new version's features once every binary is upgraded. <code>confirm: true</code> is required from 7.0 and rejected on 6.0. Treat the change as one-way: from 7.0, going back needs help from MongoDB support. Let the new binaries run for a while first.</dd>
         </div>
       </dl>
       <ol class="steps">
@@ -880,7 +894,7 @@ db.orders.createIndex({ status: <span class="n">1</span> }, { partialFilterExpre
       <dl class="cmds">
         <div class="cmd change">
           <dt><code>db.runCommand({ compact: <span class="s">"orders"</span> })</code></dt>
-          <dd>Give disk space freed by deletes back to the operating system. It does not replicate, so run it on one secondary at a time, then step the primary down and run it there.</dd>
+          <dd>Give disk space freed by deletes back to the operating system. It does not replicate, so run it on one secondary at a time, then step the primary down and run it there. From 7.0 it refuses to run on a primary.</dd>
         </div>
         <div class="cmd danger">
           <dt><code>db.orders.validate({ full: <span class="n">true</span> })</code></dt>
@@ -911,6 +925,7 @@ db.orders.createIndex({ status: <span class="n">1</span> }, { partialFilterExpre
           <dd>Change a parameter on this process until it restarts. Put it in the configuration file as well if you want it to last.</dd>
         </div>
       </dl>
+      <p class="to-contents"><a href="#contents">Back to contents</a></p>
     </section>
 
     <!-- ============================================================ -->
@@ -968,6 +983,53 @@ sharding:
           <dd>The equivalent for a router, in <code>/etc/mongos.conf</code>. A router stores no data, so it has no <code>storage</code> or <code>replication</code> section.</dd>
         </div>
       </dl>
+      <p class="to-contents"><a href="#contents">Back to contents</a></p>
+    </section>
+
+    <!-- ============================================================ -->
+    <section id="host">
+      <h2>Host checklist</h2>
+      <p class="intro">Operating system settings that MongoDB checks at startup or depends on. Every command here only reads.</p>
+
+      <dl class="cmds">
+        <div class="cmd">
+          <dt><code>db.adminCommand({ getLog: <span class="s">"startupWarnings"</span> })</code></dt>
+          <dd>What <code>mongod</code> itself complained about when it started. Begin here: it checks several of the settings below for you.</dd>
+        </div>
+        <div class="cmd">
+          <dt><code class="sh">cat /proc/$(pgrep <span class="o">-x</span> mongod)/limits</code></dt>
+          <dd>Limits of the running process. <code>Max open files</code> and <code>Max processes</code> should both be 64000 or more.</dd>
+        </div>
+        <div class="cmd">
+          <dt><code class="sh">cat /sys/kernel/mm/transparent_hugepage/enabled</code></dt>
+          <dd>Transparent huge pages. The value in brackets is the active one. MongoDB 8.0 wants <code>always</code>, with the <code>defrag</code> file beside it set to <code>defer+madvise</code>. 7.0 and earlier want <code>never</code>.</dd>
+        </div>
+        <div class="cmd">
+          <dt><code class="sh">cat /proc/sys/vm/swappiness</code></dt>
+          <dd>How readily the kernel swaps memory to disk. Should be 0 or 1.</dd>
+        </div>
+        <div class="cmd">
+          <dt><code class="sh">df <span class="o">-T</span> /var/lib/mongodb</code></dt>
+          <dd>The file system under the data directory. XFS is strongly recommended for WiredTiger.</dd>
+        </div>
+        <div class="cmd">
+          <dt><code class="sh">sudo blockdev <span class="o">--getra</span> /dev/sdb</code></dt>
+          <dd>Readahead for the data volume, in 512-byte sectors. MongoDB recommends between 8 and 32.</dd>
+        </div>
+        <div class="cmd">
+          <dt><code class="sh">sysctl net.ipv4.tcp_keepalive_time</code></dt>
+          <dd>Seconds before an idle connection is probed. The Linux default of 7200 outlasts most firewalls and load balancers, which then drop the connection silently. MongoDB recommends 120.</dd>
+        </div>
+        <div class="cmd">
+          <dt><code class="sh">timedatectl</code></dt>
+          <dd>Look for <code>System clock synchronized: yes</code>. Members of a cluster need clocks that agree.</dd>
+        </div>
+        <div class="cmd">
+          <dt><code class="sh">numactl <span class="o">--hardware</span></code></dt>
+          <dd>More than one node listed means NUMA hardware. Start <code>mongod</code> through <code>numactl --interleave=all</code> and set <code>vm.zone_reclaim_mode</code> to 0.</dd>
+        </div>
+      </dl>
+      <p class="to-contents"><a href="#contents">Back to contents</a></p>
     </section>
 
     <!-- ============================================================ -->
@@ -1018,7 +1080,7 @@ sharding:
             <tr>
               <th scope="row">Connections refused</th>
               <td><code>db.serverStatus().connections</code></td>
-              <td>Connection pools too large across too many application instances, or an open-file limit set too low for <code>mongod</code>.</td>
+              <td>Connection pools too large across too many application instances, or an open-file limit set too low for <code>mongod</code>. See the <a href="#host">host checklist</a>.</td>
             </tr>
             <tr>
               <th scope="row">Disk filling up</th>
@@ -1033,6 +1095,7 @@ sharding:
           </tbody>
         </table>
       </div>
+      <p class="to-contents"><a href="#contents">Back to contents</a></p>
     </section>
 
     <footer>

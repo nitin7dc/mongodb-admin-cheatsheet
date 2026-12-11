@@ -6,6 +6,7 @@ Optional helper. Write a row with just its risk class, then run:
     python3 tools/format.py
 
 It is safe to run repeatedly, and does two things to every command row.
+With --check it changes nothing and exits with an error if it would.
 
 1. Sets the layout classes from the length of the command:
        wide   the command is too long to sit beside its description
@@ -25,6 +26,7 @@ descriptions is not touched.
 import html
 import pathlib
 import re
+import sys
 
 PAGE = pathlib.Path(__file__).resolve().parent.parent / "index.html"
 
@@ -81,8 +83,15 @@ def rewrite(match):
 
 
 def main():
+    check_only = "--check" in sys.argv[1:]
     before = PAGE.read_text(encoding="utf-8")
     after, count = ROW.subn(rewrite, before)
+    if check_only:
+        if after != before:
+            print("run python3 tools/format.py and commit the result")
+            sys.exit(1)
+        print("%d command rows checked, nothing to change" % count)
+        return
     if after != before:
         PAGE.write_text(after, encoding="utf-8")
     print("%d command rows checked, %s" % (count, "page updated" if after != before else "no changes"))

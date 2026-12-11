@@ -200,6 +200,30 @@ code.sh::before {
 
 /* 4. Page layout and navigation ------------------------------------------- */
 
+/* Off screen until a keyboard user tabs to it */
+.skip {
+  position: absolute;
+  top: -4rem;
+  left: 0.5rem;
+  z-index: 10;
+  padding: 0.5rem 0.75rem;
+  background: var(--ink);
+  color: var(--sheet);
+  border-radius: 4px;
+  font-size: 0.9375rem;
+}
+
+.skip:focus {
+  top: 0.5rem;
+}
+
+/* Shown on small screens only, where the navigation scrolls out of view */
+.to-contents {
+  display: none;
+  margin: 1.25rem 0 0;
+  font-size: 0.875rem;
+}
+
 .page {
   display: grid;
   grid-template-columns: var(--nav-width) minmax(0, 1fr);
@@ -750,6 +774,10 @@ footer p {
     padding: 1.25rem 1.5rem;
   }
 
+  .to-contents {
+    display: block;
+  }
+
   .toc-title {
     margin-right: 0;
   }
@@ -842,7 +870,7 @@ footer p {
   }
 
   html {
-    font-size: 9pt;
+    font-size: 8.5pt;
   }
 
   .page {
@@ -850,32 +878,81 @@ footer p {
     max-width: none;
   }
 
-  .toc {
+  .toc,
+  .skip,
+  .to-contents {
     display: none;
   }
 
+  /*
+    Two columns per page. The page header, section headings and tables run
+    the full width; everything between them flows down the left column and
+    then the right.
+  */
   .sheet {
     padding: 0;
     border: 0;
+    column-count: 2;
+    column-gap: 7mm;
+  }
+
+  header,
+  h2,
+  h2 + .intro,
+  .table-wrap,
+  footer {
+    column-span: all;
   }
 
   h1 {
     max-width: none;
-    font-size: 2.5rem;
+    font-size: 2.25rem;
+  }
+
+  .lede {
+    max-width: none;
+    font-size: 1rem;
   }
 
   .legend,
   .topology {
-    margin-top: 1.25rem;
+    margin-top: 1rem;
   }
 
   section {
-    margin-top: 1.75rem;
+    margin-top: 1.5rem;
+  }
+
+  h2 {
+    font-size: 1.5rem;
+  }
+
+  h2 + .intro {
+    max-width: none;
+    margin-bottom: 0.5rem;
+  }
+
+  h3 {
+    margin-top: 1rem;
+  }
+
+  h3:first-of-type {
+    margin-top: 0.5rem;
   }
 
   h2,
   h3 {
     break-after: avoid;
+  }
+
+  /* Plain blocks, because a grid row can be split between two columns */
+  .cmd {
+    display: block;
+    padding: 0.35rem 0.4rem;
+  }
+
+  .cmd dt {
+    margin-bottom: 0.2rem;
   }
 
   .cmd,
@@ -885,10 +962,26 @@ footer p {
     break-inside: avoid;
   }
 
+  code,
   pre {
+    font-size: 0.8125rem;
+  }
+
+  pre {
+    padding: 0.35rem 0.5rem;
     white-space: pre-wrap;
     overflow: visible;
+    overflow-wrap: anywhere;
     border: 1px solid var(--rule);
+  }
+
+  .note,
+  .steps {
+    max-width: none;
+  }
+
+  footer {
+    margin-top: 1.5rem;
   }
 
   a {
