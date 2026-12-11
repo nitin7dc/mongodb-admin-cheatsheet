@@ -4,6 +4,8 @@ A single-page reference for the people who keep MongoDB replica sets and sharded
 
 Pure HTML and CSS. No JavaScript, no build step, no network requests.
 
+**Open it: https://nitin7dc.github.io/mongodb-admin-cheatsheet/**
+
 ![The top of the cheat sheet: the title, the three risk levels, and a diagram of where to run commands in a sharded cluster](docs/preview.png)
 
 ## What it covers
@@ -37,7 +39,7 @@ Lines that start with `$` run in your system shell. Everything else is typed int
 
 ## Use it
 
-Open `index.html` in a browser. That is all it needs.
+Use the [live page](https://nitin7dc.github.io/mongodb-admin-cheatsheet/), or keep your own copy: clone the repository and open `index.html` in a browser. That is all it needs.
 
 ```sh
 git clone https://github.com/nitin7dc/mongodb-admin-cheatsheet.git
@@ -64,6 +66,7 @@ assets/style.css      All the styling, including dark mode and print
 assets/fonts/         IBM Plex Sans, Sans Condensed and Mono (SIL Open Font License)
 tools/format.py       Optional helper for contributors: sets layout classes and syntax colours
 docs/preview.png      The screenshot in this README
+docs/social.png       The image shown when a link to the page is shared
 ```
 
 ## Contributing
